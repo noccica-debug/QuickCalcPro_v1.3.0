@@ -115,7 +115,7 @@
                 <div class="chip-row" style="justify-content: space-between;">
                     <div class="chip active" id="btn-plat" onclick="toggleModal('popPlat')">인성 ▾</div>
                     <div style="display:flex; gap:6px;">
-                        <button class="btn-icon" style="color:var(--m3-primary); border-color:var(--m3-primary);" onclick="pasteAddressBulk()">PASTE</button>
+                        <button class="btn-icon" style="color:var(--m3-primary); border-color:var(--m3-primary);" onclick="openQuickAddModal()">Q.ADD</button>
                         <button class="btn-icon" style="color:var(--m3-error); border-color:var(--m3-error);" onclick="clearInputs()">RTN</button>
                         <div style="width:1px; background:var(--m3-outline-variant); margin: 0 4px;"></div>
                         <label style="font-size:13px; font-weight:800; display:flex; align-items:center; gap:2px;"><input type="checkbox" id="chkPhone">PH</label>
@@ -220,6 +220,16 @@
         <div class="nav-item" onclick="switchMainTab('exp', this)">EXP</div>
         <div class="nav-item" onclick="switchMainTab('mnt', this)">MNT</div>
         <div class="nav-item" onclick="switchMainTab('stt', this)">STT</div>
+    </div>
+
+    <div class="modal-overlay" id="popQuick" onclick="if(event.target===this) closeModal('popQuick')">
+        <div class="modal-body">
+            <div style="font-size:14px; font-weight:900; margin-bottom:10px;">QUICK ADD</div>
+            <textarea id="quickInputText" placeholder="ex) 역삼, 성수, 15, 서류" style="width:100%; height:100px; border-radius:8px; border:1px solid var(--m3-outline); padding:10px; resize:none; font-family:inherit; font-size:15px; outline:none; background:var(--m3-surface-low); color:var(--m3-surf-text);"></textarea>
+            <div style="display:flex; justify-content:space-between; margin-top:12px; gap:8px;">
+                <button class="btn-core" style="width:100%; margin:0;" onclick="processQuickAdd()">APPLY</button>
+            </div>
+        </div>
     </div>
 
     <div class="modal-overlay" id="popQtr" onclick="if(event.target===this) closeModal('popQtr')">
@@ -382,25 +392,8 @@
         }
 
         /* ==========================================================================
-           기능: 보안 및 우회 COPY 기능 (인앱 브라우저 호환성 향상)
+           기능: 초강력 정규식 하이브리드 파싱 (콤마 및 줄바꿈 완벽 지원)
         ========================================================================== */
-        function fallbackCopy(text) {
-            const textArea = document.createElement("textarea");
-            textArea.value = text;
-            textArea.style.position = "fixed";
-            textArea.style.left = "-9999px";
-            document.body.appendChild(textArea);
-            textArea.focus();
-            textArea.select();
-            try {
-                document.execCommand('copy');
-                alert("복사완료! 엑셀에 붙여넣기 하세요.");
-            } catch (err) {
-                alert("브라우저 환경으로 인해 복사에 실패했습니다.");
-            }
-            document.body.removeChild(textArea);
-        }
-
         async function copyTodayData() {
             const now = new Date();
             const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -418,31 +411,24 @@
                 text += `${o.platform}\t${o.startDetail}\t${o.endDetail}\t${net * 1000}\t${o.memo || ''}\n`;
             });
 
-            if (navigator.clipboard && window.isSecureContext) {
-                try {
-                    await navigator.clipboard.writeText(text);
-                    alert("복사완료! 엑셀에 붙여넣기 하세요.");
-                } catch(e) {
-                    fallbackCopy(text);
-                }
-            } else {
-                fallbackCopy(text);
+            try {
+                await navigator.clipboard.writeText(text);
+                alert("복사완료! 엑셀에 붙여넣기 하세요.");
+            } catch(e) {
+                alert("복사 권한이 없습니다.");
             }
         }
 
-        async function pasteAddressBulk() {
-            let text = "";
-            try {
-                if (navigator.clipboard && navigator.clipboard.readText) {
-                    text = await navigator.clipboard.readText();
-                }
-            } catch(e) {}
+        function openQuickAddModal() {
+            document.getElementById('quickInputText').value = '';
+            toggleModal('popQuick');
+        }
+
+        function processQuickAdd() {
+            const text = document.getElementById('quickInputText').value;
+            if(!text) { closeModal('popQuick'); return; }
             
-            if(!text) {
-                text = prompt("PASTE ORDER:", "");
-            }
-            if(!text) return;
-            
+            // 콤마(,), 탭, 줄바꿈을 모두 쪼개는 하이브리드 배열 생성
             const parts = text.split(/[\n\t,]/).map(l => l.trim()).filter(l => l.length > 0);
             
             let si="", ei="", fi="", mi="";
@@ -475,6 +461,8 @@
             if(ei) document.getElementById('out-addr').value = ei;
             if(fi) document.getElementById('fare-raw').value = fi;
             if(mi) document.getElementById('memo-raw').value = mi;
+            
+            closeModal('popQuick');
         }
 
         /* ==========================================================================
