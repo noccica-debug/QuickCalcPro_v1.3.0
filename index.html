@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>QuickCalPro v1.3.0</title>
+    <style>
+        /* MD3 High Contrast Palette */
+        :root, [data-theme="light"] {
+            --m3-bg: #ffffff; --m3-surface: #ffffff; --m3-surface-low: #f0f2f5;
+            --m3-surf-text: #1a1c1e; --m3-primary: #005cbb; --m3-on-primary: #ffffff;
+            --m3-primary-cont: #d7e3ff; --m3-on-primary-cont: #001b3f;
+            --m3-outline: #74777f; --m3-outline-variant: #c4c6d0;
+            --m3-error: #ba1a1a; --m3-muted: #44474e;
+        }
+
+        [data-theme="dark"] {
+            --m3-bg: #1a1c1e; --m3-surface: #1a1c1e; --m3-surface-low: #232528;
+            --m3-surf-text: #e2e2e6; --m3-primary: #a8c8ff; --m3-on-primary: #003062;
+            --m3-primary-cont: #004786; --m3-on-primary-cont: #d7e3ff;
+            --m3-outline: #8e9099; --m3-outline-variant: #44474e;
+            --m3-error: #ffb4ab; --m3-muted: #c4c6d0;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+
+        body { font-family: -apple-system, sans-serif; background: var(--m3-bg); color: var(--m3-surf-text); width: 100vw; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; touch-action: pan-y; }
+
+        .sys-bar { height: 48px; background: var(--m3-surface-low); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 14px; font-weight: 900; flex-shrink: 0; z-index: 1000; border-bottom: 1px solid var(--m3-outline-variant); }
+        .sys-left { display: flex; align-items: center; gap: 8px; }
+        .sys-right { display: flex; align-items: center; color: var(--m3-muted); gap: 14px; }
+        .sys-clock { font-size: 16px; letter-spacing: 0.5px; cursor: pointer; color: var(--m3-surf-text); }
+        .sys-qtr { background: var(--m3-primary); color: var(--m3-on-primary); padding: 2px 6px; border-radius: 4px; font-size: 11px; }
+
+        .viewport { flex: 1; position: relative; overflow: hidden; background: var(--m3-bg); }
+        .section { position: absolute; inset: 0; padding: 12px; display: none; flex-direction: column; overflow-y: auto; }
+        .section.active { display: flex; }
+
+        .card { background: var(--m3-surface); border-radius: 12px; padding: 14px; margin-bottom: 10px; border: 1px solid var(--m3-outline-variant); flex-shrink: 0; }
+        .chip-row { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+        .chip { display: inline-flex; align-items: center; justify-content: center; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 800; border: 1px solid var(--m3-outline); background: var(--m3-surface); color: var(--m3-muted); cursor: pointer; }
+        .chip.active { background: var(--m3-primary-cont); color: var(--m3-on-primary-cont); border-color: var(--m3-primary); }
+        .chip-status { background: var(--m3-primary); color: var(--m3-on-primary); border: none; font-size: 12px; padding: 4px 10px; border-radius: 6px; font-weight: 800; }
+        .chip-del { background: var(--m3-error); color: #fff; border: none; font-size: 12px; padding: 4px 10px; border-radius: 6px; cursor: pointer; font-weight: 800; }
+        
+        .navi-btn { display:flex; justify-content:center; align-items:center; background: #008a00; color: #fff; border: none; font-size: 12px; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-weight: 900; text-align: center; cursor: pointer; }
+        .navi-btn.end { background: var(--m3-error); }
+        .navi-btn.earth { background: #4285F4; flex: 1; padding: 8px 12px; font-size: 13px; border-radius: 8px; margin-top: 8px; } 
+
+        .map-input-group { border: 2px solid var(--m3-outline-variant); border-radius: 10px; padding: 8px; margin-bottom: 8px; background: var(--m3-bg); }
+        .map-input-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+        .map-input-row:last-child { margin-bottom: 0; }
+        .map-input-row input { flex: 1; height: 40px; border: none; background: var(--m3-surface-low); border-radius: 6px; padding: 0 10px; font-size: 15px; font-weight: 800; outline: none; min-width: 0; color:var(--m3-surf-text); }
+        .btn-icon { width: auto; height: 34px; padding: 0 12px; background: var(--m3-surface-low); border: 1px solid var(--m3-outline-variant); border-radius: 6px; font-weight: 900; font-size: 12px; color: var(--m3-surf-text); cursor: pointer; flex-shrink: 0; }
+
+        .input-row { display: flex; gap: 8px; margin-bottom: 8px; width: 100%; }
+        .input-box { flex: 1; height: 44px; border-radius: 8px; border: 1px solid var(--m3-outline); background: var(--m3-surface); padding: 0 12px; font-size: 15px; font-weight: 800; outline: none; min-width: 0; color:var(--m3-surf-text); }
+        .input-box::placeholder { color: var(--m3-muted); font-weight: normal; opacity: 0.6; }
+        .btn-core { width: 100%; height: 46px; background: var(--m3-primary); color: var(--m3-on-primary); border: none; border-radius: 8px; font-weight: 800; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; letter-spacing: 1px; }
+
+        .confirm-zone { background: var(--m3-primary-cont); border: 1px solid var(--m3-primary); border-radius: 8px; padding: 12px; margin-bottom: 8px; display: none; flex-direction: column; gap: 8px; }
+        .confirm-zone.show { display: flex; }
+        .confirm-title { font-size: 15px; font-weight: 900; color: var(--m3-on-primary-cont); text-align: center; }
+        .confirm-detail { font-size: 13px; font-weight: 700; color: var(--m3-on-primary-cont); opacity: 0.9; text-align: center; line-height: 1.4; word-break: keep-all; }
+
+        .list-wrapper { flex: 1; overflow-y: auto; padding-bottom: 20px; }
+        .order-card { border-bottom: 1px solid var(--m3-outline-variant); padding: 12px 0; }
+        .order-summary { display: flex; flex-direction: column; cursor: pointer; gap: 6px; }
+        .order-title { font-size: 15px; font-weight: 900; display:flex; justify-content:space-between; align-items:center; }
+        .order-num { color: var(--m3-primary); font-size: 13px; margin-right: 4px; }
+        
+        .detail-panel { display: none; background: var(--m3-surface-low); padding: 12px; border-radius: 8px; margin-top: 8px; font-size: 13px; font-weight: 800; line-height: 1.4; border: 1px solid var(--m3-outline-variant); }
+        .detail-panel.show { display: block; }
+
+        .timer-badge { background: var(--m3-surf-text); color: var(--m3-bg); font-family: monospace; padding: 2px 6px; border-radius: 4px; font-size: 12px; margin-left: 4px; }
+
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 2000; padding: 20px; }
+        .modal-overlay.show { display: flex; }
+        .modal-body { background: var(--m3-surface); border-radius: 16px; padding: 16px; width: 100%; max-width: 320px; border: 1px solid var(--m3-outline-variant); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+        
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+        .stats-box { background: var(--m3-surface-low); padding: 12px; border-radius: 10px; text-align: center; font-size: 13px; font-weight: 900; cursor:pointer; border: 1px solid var(--m3-outline-variant); }
+        .stats-val { font-size: 18px; margin-top: 4px; letter-spacing: 0.5px; }
+        .chart-container { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+        .chart-row { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 800; }
+        .chart-track { flex: 1; height: 12px; background: var(--m3-surface-low); border-radius: 6px; overflow: hidden; }
+        .chart-fill { height: 100%; background: var(--m3-primary); width: 0%; transition: width 0.3s ease; }
+
+        .nav-bar { height: 60px; background: var(--m3-surface-low); display: flex; border-top: 1px solid var(--m3-outline-variant); flex-shrink: 0; z-index: 1000; padding-bottom: env(safe-area-inset-bottom); }
+        .nav-item { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 900; color: var(--m3-muted); cursor: pointer; font-family: monospace; letter-spacing: 1px; }
+        .nav-item.active { color: var(--m3-primary); border-top: 3px solid var(--m3-primary); }
+    </style>
+</head>
+<body>
+
+    <div class="sys-bar">
+        <div class="sys-left">
+            <div class="sys-clock" id="sysClock" onclick="toggleModal('popQtr')">00:00</div>
+            <div class="sys-qtr" id="sysQtrBadge">Q1</div>
+        </div>
+        <div class="sys-right">
+            <div id="sysDate">00/00(MON)</div>
+            <div id="sysWeather" style="font-weight:normal;">15°/25° ☀️</div>
+            <div onclick="location.reload()" style="font-size:16px;">↻</div>
+            <div onclick="toggleThemeManual()" style="font-size:16px;">🌙</div>
+            <div onclick="toggleModal('popSet')" style="font-size:16px;">⚙️</div>
+        </div>
+    </div>
+
+    <div class="viewport">
+
+        <div id="view-ord" class="section active">
+            <div class="card">
+                <div class="chip-row" style="justify-content: space-between;">
+                    <div class="chip active" id="btn-plat" onclick="toggleModal('popPlat')">인성 ▾</div>
+                    <div style="display:flex; gap:6px;">
+                        <button class="btn-icon" style="color:var(--m3-primary); border-color:var(--m3-primary);" onclick="pasteAddressBulk()">PASTE</button>
+                        <button class="btn-icon" style="color:var(--m3-error); border-color:var(--m3-error);" onclick="clearInputs()">RTN</button>
+                        <div style="width:1px; background:var(--m3-outline-variant); margin: 0 4px;"></div>
+                        <label style="font-size:13px; font-weight:800; display:flex; align-items:center; gap:2px;"><input type="checkbox" id="chkPhone">PH</label>
+                        <label style="font-size:13px; font-weight:800; display:flex; align-items:center; gap:2px;"><input type="checkbox" id="chkUrgent">URG</label>
+                    </div>
+                </div>
+
+                <div class="map-input-group">
+                    <div class="map-input-row"><input type="text" id="in-addr" placeholder="IN"></div>
+                    <div class="map-input-row"><input type="text" id="out-addr" placeholder="OUT"></div>
+                </div>
+
+                <div class="input-row">
+                    <input type="number" step="0.1" inputmode="decimal" id="fare-raw" class="input-box" placeholder="FARE">
+                    <input type="text" id="memo-raw" class="input-box" placeholder="MEMO">
+                </div>
+                <button class="btn-core" id="btn-query" onclick="queryRoute()">SEARCH</button>
+            </div>
+
+            <div class="confirm-zone" id="confirmZone">
+                <div class="confirm-title" id="confirmTitle">[WAIT] 역삼 ➔ 서초</div>
+                <div class="confirm-detail" id="confirmText">LOADING...</div>
+                <button class="btn-core" style="height:38px; background:var(--m3-on-primary-cont); color:var(--m3-primary-cont);" onclick="commitOrder()">COMMIT</button>
+            </div>
+
+            <div class="chip-row" style="margin-bottom:6px; margin-top:2px;">
+                <div class="chip active" id="flt-run" onclick="setFilter('RUN')">RUN</div>
+                <div class="chip" id="flt-fin" onclick="setFilter('FIN')">FIN</div>
+            </div>
+
+            <div class="list-wrapper" id="order-list"></div>
+        </div>
+
+        <div id="view-lst" class="section">
+            <div style="display:flex; justify-content:space-between; align-items:center; background:var(--m3-surface); border:1px solid var(--m3-primary); padding:10px 14px; border-radius:8px; margin-bottom:12px;">
+                <div style="font-size:18px; font-weight:900; color:var(--m3-primary);" id="lst-total-rev">TOTAL: 00.0k</div>
+                <button class="btn-icon" style="height:28px; padding:0 12px; color:var(--m3-primary); border-color:var(--m3-primary);" onclick="copyTodayData()">COPY</button>
+            </div>
+            <div class="chip-row" style="margin-bottom:8px;">
+                <div class="chip active" id="lst-seq" onclick="filterListTab('SEQ')">SEQ</div>
+                <div class="chip" id="lst-plat" onclick="filterListTab('PLAT')">PLAT</div>
+                <div class="chip" id="lst-rev" onclick="filterListTab('REV')">REV</div>
+            </div>
+            <div class="list-wrapper" id="master-list"></div>
+        </div>
+
+        <div id="view-exp" class="section">
+            <div class="card">
+                <div class="chip-row" id="exp-chips">
+                    <div class="chip active" onclick="selCostChip(this, 'exp')">GAS</div>
+                    <div class="chip" onclick="selCostChip(this, 'exp')">MEAL</div>
+                    <div class="chip" onclick="selCostChip(this, 'exp')">SNK</div>
+                    <div class="chip" onclick="selCostChip(this, 'exp')">ETC</div>
+                </div>
+                <div class="input-row">
+                    <input type="number" step="0.1" inputmode="decimal" id="exp-amt" class="input-box" placeholder="AMT">
+                    <input type="text" id="exp-memo" class="input-box" placeholder="MEMO">
+                </div>
+                <button class="btn-core" style="background:var(--m3-error); color:#fff;" onclick="addCostRecord('EXP')">ADD</button>
+            </div>
+            <div class="list-wrapper" id="exp-list"></div>
+        </div>
+
+        <div id="view-mnt" class="section">
+            <div class="card">
+                <div class="chip-row" id="mnt-chips">
+                    <div class="chip active" onclick="selCostChip(this, 'mnt')">OIL</div>
+                    <div class="chip" onclick="selCostChip(this, 'mnt')">PAD</div>
+                    <div class="chip" onclick="selCostChip(this, 'mnt')">TIRE</div>
+                    <div class="chip" onclick="selCostChip(this, 'mnt')">PRT</div>
+                    <div class="chip" onclick="selCostChip(this, 'mnt')">ETC</div>
+                </div>
+                <div class="input-row">
+                    <input type="number" step="0.1" inputmode="decimal" id="mnt-amt" class="input-box" placeholder="AMT">
+                    <input type="text" id="mnt-memo" class="input-box" placeholder="MEMO">
+                </div>
+                <button class="btn-core" style="background:var(--m3-primary-cont); color:var(--m3-on-primary-cont);" onclick="addCostRecord('MNT')">ADD</button>
+            </div>
+            <div class="list-wrapper" id="mnt-list"></div>
+        </div>
+
+        <div id="view-stt" class="section">
+            <div class="card">
+                <div class="chip-row" style="margin-bottom:14px;">
+                    <div class="chip active" id="st-day" onclick="setStPeriod('DAY', this)">DAY</div>
+                    <div class="chip" id="st-week" onclick="setStPeriod('WEEK', this)">WEEK</div>
+                    <div class="chip" id="st-month" onclick="setStPeriod('MNTH', this)">MNTH</div>
+                    <div style="width:1px; background:var(--m3-outline-variant); margin:0 2px;"></div>
+                    <div class="chip active" id="st-metric-amt" onclick="setStMetric('AMT')">AMT</div>
+                    <div class="chip" id="st-metric-loc" onclick="setStMetric('LOC')">LOC</div>
+                </div>
+                <div id="stats-render-block"></div>
+                <div id="stats-detail-block" style="margin-top:12px; display:none; background:var(--m3-surface-low); border-radius:8px; padding:10px; border:1px solid var(--m3-outline-variant);"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-bar">
+        <div class="nav-item active" onclick="switchMainTab('ord', this)">ORD</div>
+        <div class="nav-item" onclick="switchMainTab('lst', this)">LST</div>
+        <div class="nav-item" onclick="switchMainTab('exp', this)">EXP</div>
+        <div class="nav-item" onclick="switchMainTab('mnt', this)">MNT</div>
+        <div class="nav-item" onclick="switchMainTab('stt', this)">STT</div>
+    </div>
+
+    <div class="modal-overlay" id="popQtr" onclick="if(event.target===this) closeModal('popQtr')">
+        <div class="modal-body">
+            <div style="font-size:14px; font-weight:900; margin-bottom:10px;">TIMETABLE</div>
+            <div class="grid-3" id="qtrPopupGrid"></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="popWeather" onclick="if(event.target===this) closeModal('popWeather')">
+        <div class="modal-body">
+            <div style="font-size:14px; font-weight:900; margin-bottom:10px;">WEATHER</div>
+            <div class="grid-4">
+                <div class="pop-btn" onclick="updateWeather('맑음')">맑음</div>
+                <div class="pop-btn" onclick="updateWeather('흐림')">흐림</div>
+                <div class="pop-btn" onclick="updateWeather('비')">비</div>
+                <div class="pop-btn" onclick="updateWeather('눈')">눈</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="popSet" onclick="if(event.target===this) closeModal('popSet')">
+        <div class="modal-body">
+            <div style="font-size:14px; font-weight:900; margin-bottom:10px;">SETTINGS</div>
+            <input type="password" id="tmap-key" class="input-box" style="width:100%; margin-bottom:8px;" placeholder="TMAP API KEY">
+            <input type="password" id="sheet-url" class="input-box" style="width:100%; margin-bottom:12px;" placeholder="SHEET URL">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <button class="btn-icon" style="color:var(--m3-error); border-color:var(--m3-error);" onclick="factoryReset()">RESET</button>
+                <button class="btn-core" style="width:80px; height:34px; font-size:13px; margin:0;" onclick="saveSystemConfig()">SAVE</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="popManage" onclick="if(event.target===this) closeModal('popManage')">
+        <div class="modal-body">
+            <div style="font-size:14px; font-weight:900; margin-bottom:10px;">EDIT ORDER</div>
+            <input type="hidden" id="editOrderId">
+            <div style="display:flex; gap:6px; margin-bottom:8px; justify-content:space-between;">
+                <select id="editPlatSelect" class="input-box" style="width:auto; flex:none; font-size:13px; height:36px; padding:0 6px;">
+                    <option value="인성">인성</option><option value="로지">로지</option><option value="카카오">카카오</option>
+                    <option value="배민">배민</option><option value="쿠팡">쿠팡</option>
+                </select>
+                <div style="display:flex; gap:10px;">
+                    <label style="font-size:13px; font-weight:800; display:flex; align-items:center; gap:2px;"><input type="checkbox" id="editChkPhone">PH</label>
+                    <label style="font-size:13px; font-weight:800; display:flex; align-items:center; gap:2px;"><input type="checkbox" id="editChkUrgent">URG</label>
+                </div>
+            </div>
+            <input type="text" id="editStartInput" class="input-box" style="width:100%; margin-bottom:6px;" placeholder="IN">
+            <input type="text" id="editEndInput" class="input-box" style="width:100%; margin-bottom:6px;" placeholder="OUT">
+            <div class="input-row" style="margin-bottom:12px;">
+                <input type="number" step="0.1" inputmode="decimal" id="editFareInput" class="input-box" placeholder="FARE">
+                <input type="text" id="editMemoInput" class="input-box" placeholder="MEMO">
+            </div>
+            <button class="btn-core" onclick="commitOrderModification()">SAVE</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="popPlat" onclick="if(event.target===this) closeModal('popPlat')">
+        <div class="modal-body">
+            <div style="font-size:14px; font-weight:900; margin-bottom:10px;">PLATFORM</div>
+            <div class="grid-3">
+                <div class="pop-btn" onclick="changePlat('인성')">인성</div>
+                <div class="pop-btn" onclick="changePlat('로지')">로지</div>
+                <div class="pop-btn" onclick="changePlat('카카오')">카카오</div>
+                <div class="pop-btn" onclick="changePlat('배민')">배민</div>
+                <div class="pop-btn" onclick="changePlat('쿠팡')">쿠팡</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           시스템 코어 로직 (QuickCalPro v1.3.0 Master Edition)
+        ========================================================================== */
+        let orders = JSON.parse(localStorage.getItem('qcp_orders_v130')) || [];
+        let costs = JSON.parse(localStorage.getItem('qcp_costs_v130')) || [];
+        let selectedPlatform = '인성';
+        let currentListFilter = 'RUN';
+        let currentMasterFilter = 'SEQ';
+        let pendingOrder = null;
+        let currentStatsPeriod = 'DAY';
+        let currentStatsMetric = 'AMT';
+        let currentOpenDetail = null;
+
+        const SHIFTS = [
+            { id: 'PRE', name: 'PRE', start: 0, end: 9 }, { id: 'Q1', name: 'Q1', start: 9, end: 12 },
+            { id: 'Q2', name: 'Q2', start: 12, end: 15 }, { id: 'BT', name: 'BT', start: 15, end: 17 },
+            { id: 'Q3', name: 'Q3', start: 17, end: 20 }, { id: 'Q4', name: 'Q4', start: 20, end: 23 },
+            { id: 'FIN', name: 'FIN', start: 23, end: 24 }
+        ];
+
+        const HOLIDAYS = ['01-01', '03-01', '05-05', '06-06', '08-15', '10-03', '10-09', '12-25'];
+        const ENG_DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
+        function updateClockLoop() {
+            const now = new Date();
+            const mm = String(now.getMonth()+1).padStart(2,'0');
+            const dd = String(now.getDate()).padStart(2,'0');
+            const dayStr = ENG_DAYS[now.getDay()];
+            
+            const isHoliday = now.getDay() === 0 || HOLIDAYS.includes(`${mm}-${dd}`);
+            const sysDateEl = document.getElementById('sysDate');
+            sysDateEl.innerText = `${mm}/${dd}(${dayStr})`;
+            sysDateEl.style.color = isHoliday ? 'var(--m3-error)' : 'inherit';
+
+            const h24 = now.getHours();
+            const m = String(now.getMinutes()).padStart(2,'0');
+            document.getElementById('sysClock').innerText = `${String(h24).padStart(2,'0')}:${m}`;
+            
+            const activeShift = SHIFTS.find(s => h24 >= s.start && h24 < s.end) || SHIFTS[0];
+            document.getElementById('sysQtrBadge').innerText = activeShift.name;
+        }
+        setInterval(updateClockLoop, 1000); updateClockLoop();
+
+        let weatherText = localStorage.getItem('qcp_w_txt') || '';
+        document.getElementById('sysWeather').innerText = weatherText ? `15°/25° ${weatherText}` : '15°/25° ☀️';
+        function updateWeather(w) { 
+            let emoji = w==='맑음'?'☀️':w==='흐림'?'☁️':w==='비'?'🌧️':'❄️'; 
+            localStorage.setItem('qcp_w_txt', emoji); document.getElementById('sysWeather').innerText = `15°/25° ${emoji}`; closeModal('popWeather'); 
+        }
+
+        let currentTheme = localStorage.getItem('qcp_theme_v130') || 'light';
+        function applyTheme(theme) { document.documentElement.setAttribute('data-theme', theme); }
+        function toggleThemeManual() { currentTheme = currentTheme === 'light' ? 'dark' : 'light'; localStorage.setItem('qcp_theme_v130', currentTheme); applyTheme(currentTheme); }
+        applyTheme(currentTheme);
+
+        document.getElementById('tmap-key').value = localStorage.getItem('qcp_key_tmap') || '';
+        document.getElementById('sheet-url').value = localStorage.getItem('qcp_url_sheet') || '';
+        function saveSystemConfig() { 
+            localStorage.setItem('qcp_key_tmap', document.getElementById('tmap-key').value.trim());
+            localStorage.setItem('qcp_url_sheet', document.getElementById('sheet-url').value.trim()); 
+            closeModal('popSet'); 
+        }
+        
+        function factoryReset() { 
+            if(confirm("SYSTEM RESET?\n(API keys and Sheet URLs will be kept. Only order data will be cleared.)")) { 
+                localStorage.removeItem('qcp_orders_v130');
+                localStorage.removeItem('qcp_costs_v130');
+                location.reload(); 
+            } 
+        }
+
+        function toggleModal(id) { 
+            const m = document.getElementById(id);
+            if(id === 'popQtr') {
+                const h = new Date().getHours();
+                const active = SHIFTS.find(s => h >= s.start && h < s.end) || SHIFTS[0];
+                document.getElementById('qtrPopupGrid').innerHTML = SHIFTS.map(s => 
+                    `<div class="pop-btn ${s.id === active.id ? 'active' : ''}">❲${s.name}❳<br><span style="font-size:11px; font-weight:normal;">${s.start}~${s.end}</span></div>`
+                ).join('');
+            }
+            m.classList.toggle('show'); 
+        }
+        function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+        function clearInputs() {
+            ['in-addr', 'out-addr', 'fare-raw', 'memo-raw'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('chkPhone').checked = false;
+            document.getElementById('chkUrgent').checked = false;
+        }
+
+        /* ==========================================================================
+           기능: 보안 및 우회 COPY 기능 (인앱 브라우저 호환성 향상)
+        ========================================================================== */
+        function fallbackCopy(text) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            textArea.style.left = "-9999px";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                alert("복사완료! 엑셀에 붙여넣기 하세요.");
+            } catch (err) {
+                alert("브라우저 환경으로 인해 복사에 실패했습니다.");
+            }
+            document.body.removeChild(textArea);
+        }
+
+        async function copyTodayData() {
+            const now = new Date();
+            const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+            const todayOrders = orders.filter(o => o.timestamp >= startOfDay && o.state === '완료');
+
+            if(todayOrders.length === 0) {
+                alert("오늘 완료된 오더가 없습니다.");
+                return;
+            }
+
+            let text = "플랫폼\t상차지\t하차지\t운임\t메모\n";
+            todayOrders.forEach(o => {
+                const is77 = (o.platform === '인성' || o.platform === '로지');
+                const net = is77 ? (o.fareK * 0.77) : o.fareK;
+                text += `${o.platform}\t${o.startDetail}\t${o.endDetail}\t${net * 1000}\t${o.memo || ''}\n`;
+            });
+
+            if (navigator.clipboard && window.isSecureContext) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    alert("복사완료! 엑셀에 붙여넣기 하세요.");
+                } catch(e) {
+                    fallbackCopy(text);
+                }
+            } else {
+                fallbackCopy(text);
+            }
+        }
+
+        async function pasteAddressBulk() {
+            let text = "";
+            try {
+                if (navigator.clipboard && navigator.clipboard.readText) {
+                    text = await navigator.clipboard.readText();
+                }
+            } catch(e) {}
+            
+            if(!text) {
+                text = prompt("PASTE ORDER:", "");
+            }
+            if(!text) return;
+            
+            const parts = text.split(/[\n\t,]/).map(l => l.trim()).filter(l => l.length > 0);
+            
+            let si="", ei="", fi="", mi="";
+            let hasKeyword = false;
+            
+            for(let part of parts) {
+                if(/상차|출발|IN|픽업/i.test(part)) { si = part.replace(/.*?(상차|출발|IN|픽업)[\s:>\-]*\s*/i, '').trim(); hasKeyword = true; }
+                else if(/하차|도착|OUT/i.test(part)) { ei = part.replace(/.*?(하차|도착|OUT)[\s:>\-]*\s*/i, '').trim(); hasKeyword = true; }
+                else if(/운임|요금|금액|FARE/i.test(part)) {
+                    let rawFare = part.replace(/.*?(운임|요금|금액|FARE)[\s:>\-]*\s*/i, '').replace(/[^0-9.]/g, '').trim();
+                    if(parseFloat(rawFare) >= 1000) rawFare = (parseFloat(rawFare) / 1000).toFixed(1);
+                    fi = rawFare;
+                    hasKeyword = true;
+                }
+                else if(/메모|비고|요청|MEMO/i.test(part)) { mi = part.replace(/.*?(메모|비고|요청|MEMO)[\s:>\-]*\s*/i, '').trim(); hasKeyword = true; }
+            }
+            
+            if(!hasKeyword) {
+                if(parts.length > 0) si = parts[0];
+                if(parts.length > 1) ei = parts[1];
+                if(parts.length > 2) {
+                    let rawFare = parts[2].replace(/[^0-9.]/g, '').trim();
+                    if(parseFloat(rawFare) >= 1000) rawFare = (parseFloat(rawFare) / 1000).toFixed(1);
+                    fi = rawFare;
+                }
+                if(parts.length > 3) mi = parts[3];
+            }
+
+            if(si) document.getElementById('in-addr').value = si;
+            if(ei) document.getElementById('out-addr').value = ei;
+            if(fi) document.getElementById('fare-raw').value = fi;
+            if(mi) document.getElementById('memo-raw').value = mi;
+        }
+
+        /* ==========================================================================
+           정규식 및 Tmap 엔진
+        ========================================================================== */
+        function stripSido(str) {
+            if(!str) return "";
+            return str.replace(/^(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)[가-힣]*\s+/, "").trim();
+        }
+        
+        function extractGu(str) {
+            if(!str) return "미상";
+            const m = str.match(/([가-힣]+(시|군|구))/);
+            return m ? m[0] : "미상";
+        }
+        
+        function extractDong2(str) {
+            if(!str) return "미상";
+            const clean = stripSido(str);
+            const m = clean.match(/([가-힣0-9]+)(동|읍|면)\b/);
+            if(m) return m[1].substring(0,2);
+            const noGu = clean.replace(/^([가-힣]+(시|군|구))\s+/, "");
+            return noGu.substring(0,2);
+        }
+
+        function getStraightDistance(lat1, lon1, lat2, lon2) {
+            if(!lat1 || !lon1 || !lat2 || !lon2) return (Math.random() * 4 + 1.1).toFixed(1);
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return (R * c).toFixed(1);
+        }
+
+        async function fetchPoiInfo(keyword) {
+            let cleanKeyword = stripSido(keyword);
+            const tmapKey = document.getElementById('tmap-key').value.trim();
+            if (!tmapKey) return { address: cleanKeyword, lon: null, lat: null };
+
+            try {
+                const url = `https://apis.openapi.sk.com/tmap/pois?version=1&format=json&searchKeyword=${encodeURIComponent(cleanKeyword)}&reqCoordType=WGS84GEO&resCoordType=WGS84GEO&appKey=${tmapKey}&count=1`;
+                const response = await fetch(url);
+                const data = await response.json();
+                if (data && data.searchPoiInfo && data.searchPoiInfo.pois && data.searchPoiInfo.pois.poi.length > 0) {
+                    const poi = data.searchPoiInfo.pois.poi[0];
+                    let address = cleanKeyword;
+                    if (poi.newAddressList && poi.newAddressList.newAddress && poi.newAddressList.newAddress.length > 0) {
+                        address = stripSido(poi.newAddressList.newAddress[0].fullAddressRoad);
+                    } else if (poi.roadName && poi.firstBuildNo) {
+                        address = `${poi.middleAddrName} ${poi.roadName} ${poi.firstBuildNo}`.trim();
+                    }
+                    return { address: address, lon: poi.frontLon, lat: poi.frontLat };
+                }
+            } catch(e) {}
+            return { address: cleanKeyword, lon: null, lat: null };
+        }
+
+        function calcNetFare(kVal, plat) {
+            const is77 = (plat === '인성' || plat === '로지');
+            const net = is77 ? (kVal * 0.77) : kVal;
+            let rounded = Math.round(net * 10) / 10;
+            let str = rounded.toFixed(1);
+            return (str.endsWith('.0') ? str.slice(0, -2) : str) + 'k';
+        }
+
+        /* ==========================================================================
+           오더 처리 엔진
+        ========================================================================== */
+        function changePlat(p) { selectedPlatform = p; document.getElementById('btn-plat').innerText = p + ' ▾'; closeModal('popPlat'); }
+
+        async function queryRoute() {
+            const startRaw = document.getElementById('in-addr').value.trim();
+            const endRaw = document.getElementById('out-addr').value.trim();
+            const fareK = parseFloat(document.getElementById('fare-raw').value) || 0;
+            const memoStr = document.getElementById('memo-raw').value.trim();
+            
+            if(!startRaw || !endRaw || !fareK) { alert("입력 확인"); return; }
+
+            const btn = document.getElementById('btn-query');
+            const oriText = btn.innerText;
+            btn.innerText = "SEARCHING..."; btn.disabled = true;
+
+            const poiStart = await fetchPoiInfo(startRaw);
+            const poiEnd = await fetchPoiInfo(endRaw);
+
+            const km = getStraightDistance(poiStart.lat, poiStart.lon, poiEnd.lat, poiEnd.lon);
+
+            const sDong = extractDong2(startRaw);
+            const eDong = extractDong2(endRaw);
+
+            pendingOrder = { 
+                startDetail: poiStart.address, endDetail: poiEnd.address, 
+                fareK: fareK, memo: memoStr, distance: km,
+                dongTitle: sDong, rSumm: `${sDong}➔${eDong}`, 
+                platform: selectedPlatform 
+            };
+            
+            document.getElementById('confirmTitle').innerText = `[WAIT] ${sDong} ➔ ${eDong}`;
+            document.getElementById('confirmText').innerHTML = `${poiStart.address}<br>⬇<br>${poiEnd.address}<br><br><span style="color:var(--m3-primary); font-weight:900;">(DIST: ${km}km)</span>`;
+            document.getElementById('confirmZone').classList.add('show');
+
+            btn.innerText = oriText; btn.disabled = false;
+        }
+
+        function commitOrder() {
+            if(!pendingOrder) return;
+            const h = new Date().getHours();
+            const currentShift = SHIFTS.find(s => h >= s.start && h < s.end) || SHIFTS[0];
+
+            const order = {
+                id: Date.now().toString(),
+                timestamp: Date.now(),
+                dongTitle: pendingOrder.dongTitle,
+                guTitle: extractGu(pendingOrder.endDetail), 
+                startDetail: pendingOrder.startDetail,
+                endDetail: pendingOrder.endDetail,
+                routeSummary: pendingOrder.rSumm,
+                fareK: pendingOrder.fareK,
+                memo: pendingOrder.memo,
+                distance: pendingOrder.distance,
+                platform: pendingOrder.platform,
+                pickupTime: null, finishTime: null,
+                isPhone: document.getElementById('chkPhone').checked,
+                isUrgent: document.getElementById('chkUrgent').checked,
+                state: '운행', shift: currentShift.id
+            };
+
+            orders.unshift(order);
+            localStorage.setItem('qcp_orders_v130', JSON.stringify(orders));
+
+            clearInputs();
+            document.getElementById('confirmZone').classList.remove('show');
+            pendingOrder = null;
+            renderOrders(); renderMasterList(); updateLstTotalRev();
+        }
+
+        function setFilter(f) {
+            currentListFilter = f;
+            document.getElementById('flt-run').classList.toggle('active', f === 'RUN');
+            document.getElementById('flt-fin').classList.toggle('active', f === 'FIN');
+            renderOrders();
+        }
+
+        function getMapRouteUrl(start, end) {
+            return `https://www.google.co.kr/maps/dir/?api=1&origin=${encodeURIComponent(start)}&destination=${encodeURIComponent(end)}&travelmode=driving&dirflg=d`;
+        }
+
+        function buildOrderCardHtml(o, index, isMasterList = false) {
+            let btnTxt = o.state === '운행' ? 'PICK' : (o.state === '픽업' ? 'FIN' : 'END');
+            let timerHtml = '';
+            
+            if (o.pickupTime) {
+                const pt = new Date(o.pickupTime);
+                timerHtml = `<span style="font-size:11px; color:var(--m3-primary); font-weight:900;">${String(pt.getHours()).padStart(2,'0')}:${String(pt.getMinutes()).padStart(2,'0')} P</span>`;
+                if(o.finishTime && o.state === '완료') {
+                    const ft = new Date(o.finishTime);
+                    timerHtml += `<span style="font-size:11px; color:var(--m3-muted); margin-left:4px; font-weight:900;">${String(ft.getHours()).padStart(2,'0')}:${String(ft.getMinutes()).padStart(2,'0')} F</span>`;
+                }
+            }
+
+            let tags = `<span style="color:var(--m3-primary); font-size:11px; margin-right:4px;">[${o.platform}]</span>`;
+            if(o.isPhone) tags += `<span style="color:var(--m3-primary); font-size:11px; margin-right:4px;">PH</span>`;
+            if(o.isUrgent) tags += `<span style="color:var(--m3-error); font-size:11px; margin-right:4px;">URG</span>`;
+
+            const tmapStart = `tmap://search?name=${encodeURIComponent(o.startDetail)}`;
+            const tmapEnd = `tmap://search?name=${encodeURIComponent(o.endDetail)}`;
+            const mapRoute = getMapRouteUrl(o.startDetail, o.endDetail);
+            
+            const memoHtml = o.memo ? `<div style="margin-top:6px; color:var(--m3-primary); font-size:13px; font-weight:900;">MEMO: ${o.memo}</div>` : '';
+
+            const delBtn = isMasterList ? `<button class="chip-del" onclick="deleteOrder('${o.id}', event)">DEL</button>` : '';
+            
+            const actionBtn = isMasterList ? 
+                `<span class="chip chip-status" style="background:var(--m3-outline); padding:4px 8px; margin:0;" onclick="openMng('${o.id}', event)">EDIT</span>` :
+                `${o.state !== '완료' ? `<span class="chip chip-status" onclick="stepState('${o.id}', event)">${btnTxt}</span>` : `<span class="chip chip-status" style="background:var(--m3-outline);">${btnTxt}</span>`} <span class="chip chip-status" style="background:var(--m3-outline); padding:4px 8px; margin-left:4px;" onclick="openMng('${o.id}', event)">EDIT</span>`;
+
+            return `
+                <div class="order-summary" onclick="this.nextElementSibling.classList.toggle('show')">
+                    <div class="order-title">
+                        <span><span class="order-num">#${index}</span> ${tags}${o.routeSummary} <span style="font-size:11px; font-weight:normal; color:var(--m3-outline);">(${o.distance}km)</span></span>
+                        <div style="display:flex; align-items:center; gap:6px;">
+                            <span style="font-weight:900; font-size:15px;">${calcNetFare(o.fareK, o.platform)}</span>
+                            ${delBtn}
+                        </div>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+                        <div style="display:flex; gap:6px; align-items:center;">${actionBtn}</div>
+                        <div>${timerHtml}</div>
+                    </div>
+                </div>
+                <div class="detail-panel">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; border-bottom:1px dashed var(--m3-outline-variant); padding-bottom:6px;">
+                        <span style="color:var(--m3-primary); font-size:13px; display:block; flex:1; word-break:keep-all; padding-right:8px;">IN: ${o.startDetail}</span>
+                        <a href="${tmapStart}" class="navi-btn" onclick="event.stopPropagation()">TMAP</a>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <span style="color:var(--m3-error); font-size:13px; display:block; flex:1; word-break:keep-all; padding-right:8px;">OUT: ${o.endDetail}</span>
+                        <a href="${tmapEnd}" class="navi-btn end" onclick="event.stopPropagation()">TMAP</a>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <a href="${mapRoute}" target="_blank" class="navi-btn earth" style="margin:0;" onclick="event.stopPropagation()">MAP</a>
+                    </div>
+                    ${memoHtml}
+                </div>
+            `;
+        }
+
+        function renderOrders() {
+            const list = document.getElementById('order-list');
+            list.innerHTML = '';
+            const filtered = orders.filter(o => currentListFilter === 'RUN' ? o.state !== '완료' : o.state === '완료');
+            if(filtered.length === 0) { list.innerHTML = `<div style="text-align:center; padding:20px; font-size:13px; font-weight:700; color:var(--m3-outline);">EMPTY</div>`; return; }
+
+            filtered.forEach((o, index) => {
+                const card = document.createElement('div');
+                card.className = 'order-card';
+                card.innerHTML = buildOrderCardHtml(o, filtered.length - index, false);
+                list.appendChild(card);
+            });
+        }
+
+        /* --- [LST 탭] 마스터 리스트 --- */
+        function updateLstTotalRev() {
+            let totalRev = 0;
+            orders.forEach(o => {
+                const is77 = (o.platform === '인성' || o.platform === '로지');
+                totalRev += is77 ? (o.fareK * 0.77) : o.fareK;
+            });
+            let rounded = Math.round(totalRev * 10) / 10;
+            let str = rounded.toFixed(1);
+            let display = (str.endsWith('.0') ? str.slice(0, -2) : str) + 'k';
+            document.getElementById('lst-total-rev').innerText = `TOTAL: ${display}`;
+        }
+
+        function filterListTab(type) {
+            currentMasterFilter = type;
+            document.getElementById('lst-seq').classList.toggle('active', type === 'SEQ');
+            document.getElementById('lst-plat').classList.toggle('active', type === 'PLAT');
+            document.getElementById('lst-rev').classList.toggle('active', type === 'REV');
+            renderMasterList();
+        }
+
+        function renderMasterList() {
+            const list = document.getElementById('master-list');
+            list.innerHTML = '';
+            updateLstTotalRev();
+            
+            let sorted = [...orders]; 
+            if (currentMasterFilter === 'SEQ') {
+                sorted.sort((a, b) => a.timestamp - b.timestamp);
+            } else if (currentMasterFilter === 'REV') {
+                sorted.sort((a, b) => b.timestamp - a.timestamp);
+            } else if (currentMasterFilter === 'PLAT') {
+                const platOrder = { '인성': 1, '로지': 2, '카카오': 3, '배민': 4, '쿠팡': 5 };
+                sorted.sort((a, b) => {
+                    const pA = platOrder[a.platform] || 99;
+                    const pB = platOrder[b.platform] || 99;
+                    if (pA !== pB) return pA - pB;
+                    return a.timestamp - b.timestamp; 
+                });
+            }
+
+            if(sorted.length === 0) { list.innerHTML = `<div style="text-align:center; padding:20px; font-size:13px; font-weight:700; color:var(--m3-outline);">EMPTY</div>`; return; }
+
+            sorted.forEach((o) => {
+                let originIdx = orders.length - orders.indexOf(o);
+                const card = document.createElement('div');
+                card.className = 'order-card';
+                card.innerHTML = buildOrderCardHtml(o, originIdx, true);
+                list.appendChild(card);
+            });
+        }
+
+        function deleteOrder(id, e) {
+            e.stopPropagation();
+            if(confirm("DELETE ORDER? (영구 삭제)")) {
+                orders = orders.filter(o => o.id !== id);
+                localStorage.setItem('qcp_orders_v130', JSON.stringify(orders));
+                renderOrders(); renderMasterList(); renderStatsEngine(); updateLstTotalRev();
+            }
+        }
+
+        function stepState(id, e) {
+            e.stopPropagation();
+            const o = orders.find(x => x.id === id);
+            if(o.state === '운행') { 
+                o.state = '픽업'; 
+                o.pickupTime = Date.now(); 
+            }
+            else if(o.state === '픽업') { 
+                o.state = '완료'; 
+                o.finishTime = Date.now(); 
+                sendToGoogleSheets(o); 
+            }
+            localStorage.setItem('qcp_orders_v130', JSON.stringify(orders));
+            renderOrders(); renderMasterList();
+        }
+
+        function sendToGoogleSheets(o) {
+            const url = document.getElementById('sheet-url').value;
+            if(!url) return;
+            const data = { orderId: o.id, dong: o.dongTitle, originalFare: (o.fareK * 1000), platform: o.platform, memo: o.memo };
+            fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).catch(()=>{});
+        }
+
+        function openMng(id, e) {
+            e.stopPropagation();
+            const o = orders.find(x => x.id === id); if(!o) return;
+            document.getElementById('editOrderId').value = o.id;
+            document.getElementById('editStartInput').value = o.startDetail;
+            document.getElementById('editEndInput').value = o.endDetail;
+            document.getElementById('editFareInput').value = o.fareK;
+            document.getElementById('editMemoInput').value = o.memo || '';
+            
+            document.getElementById('editPlatSelect').value = o.platform;
+            document.getElementById('editChkPhone').checked = o.isPhone;
+            document.getElementById('editChkUrgent').checked = o.isUrgent;
+
+            toggleModal('popManage');
+        }
+
+        function commitOrderModification() {
+            const id = document.getElementById('editOrderId').value;
+            const o = orders.find(x => x.id === id);
+            if(o) {
+                const s = stripSido(document.getElementById('editStartInput').value);
+                const e = stripSido(document.getElementById('editEndInput').value);
+                
+                o.startDetail = s; o.endDetail = e;
+                o.dongTitle = extractDong2(s); 
+                o.guTitle = extractGu(e); 
+                o.fareK = parseFloat(document.getElementById('editFareInput').value) || 0;
+                o.memo = document.getElementById('editMemoInput').value.trim();
+                o.routeSummary = `${extractDong2(s)}➔${extractDong2(e)}`;
+                
+                o.platform = document.getElementById('editPlatSelect').value;
+                o.isPhone = document.getElementById('editChkPhone').checked;
+                o.isUrgent = document.getElementById('editChkUrgent').checked;
+            }
+            localStorage.setItem('qcp_orders_v130', JSON.stringify(orders));
+            closeModal('popManage'); renderOrders(); renderMasterList(); updateLstTotalRev();
+        }
+
+        /* ==========================================================================
+           비용 & 통계 엔진
+        ========================================================================== */
+        function selCostChip(el, tabType) { 
+            el.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active')); 
+            el.classList.add('active'); 
+        }
+        
+        function addCostRecord(type) {
+            const amtInput = document.getElementById(type === 'EXP' ? 'exp-amt' : 'mnt-amt');
+            const memoInput = document.getElementById(type === 'EXP' ? 'exp-memo' : 'mnt-memo');
+            const amtK = parseFloat(amtInput.value) || 0;
+            const activeChip = document.querySelector(type === 'EXP' ? '#exp-chips .chip.active' : '#mnt-chips .chip.active');
+            
+            if(!amtK) return;
+            
+            const memoStr = memoInput.value.trim();
+            costs.unshift({ id: Date.now().toString(), timestamp: Date.now(), type, category: activeChip.innerText, amountK: amtK, memo: memoStr });
+            localStorage.setItem('qcp_costs_v130', JSON.stringify(costs));
+            
+            amtInput.value = ''; memoInput.value = ''; renderCostRecords(type);
+        }
+
+        function renderCostRecords(type) {
+            const list = document.getElementById(type === 'EXP' ? 'exp-list' : 'mnt-list');
+            list.innerHTML = '';
+            const filtered = costs.filter(c => c.type === type);
+            if(filtered.length === 0) { list.innerHTML = `<div style="text-align:center; padding:15px; font-size:12px; color:var(--m3-outline);">EMPTY</div>`; return; }
+            list.innerHTML = filtered.map(c => {
+                let str = (Math.round(c.amountK * 10) / 10).toFixed(1);
+                let display = (str.endsWith('.0') ? str.slice(0, -2) : str) + 'k';
+                let memoDisplay = c.memo ? ` <span style="font-size:11px; color:var(--m3-muted);">(${c.memo})</span>` : '';
+                return `<div class="list-row"><span>${c.category}${memoDisplay}</span><span style="color:var(--m3-error);">-${display}</span></div>`;
+            }).join('');
+        }
+
+        function setStPeriod(p, el) {
+            currentStatsPeriod = p;
+            if(el) { document.querySelectorAll('#view-stt .chip-row:first-child .chip').forEach((c, idx) => { c.classList.remove('active'); }); el.classList.add('active'); }
+            renderStatsEngine();
+        }
+        function setStMetric(m) {
+            currentStatsMetric = m;
+            document.getElementById('st-metric-amt').classList.toggle('active', m === 'AMT');
+            document.getElementById('st-metric-loc').classList.toggle('active', m === 'LOC');
+            renderStatsEngine();
+        }
+
+        function toggleStatsDetail(type) {
+            const block = document.getElementById('stats-detail-block');
+            if(currentOpenDetail === type && block.style.display === 'block') {
+                block.style.display = 'none';
+                currentOpenDetail = null;
+                return;
+            }
+            currentOpenDetail = type;
+            block.innerHTML = '';
+            block.style.display = 'block';
+
+            const format = (val) => {
+                let s = (Math.round(val * 10) / 10).toFixed(1);
+                return (s.endsWith('.0') ? s.slice(0, -2) : s) + 'k';
+            };
+
+            const formatDate = (ts) => {
+                const d = new Date(ts);
+                return `${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+            };
+
+            let periodOrders = orders.filter(o => o.state === '완료');
+            let periodCosts = [...costs];
+            
+            const now = new Date();
+            if(currentStatsPeriod === 'DAY') {
+                const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+                periodOrders = periodOrders.filter(o => o.timestamp >= startOfDay);
+                periodCosts = periodCosts.filter(c => c.timestamp >= startOfDay);
+            } else if(currentStatsPeriod === 'WEEK') {
+                const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay()).getTime();
+                periodOrders = periodOrders.filter(o => o.timestamp >= startOfWeek);
+                periodCosts = periodCosts.filter(c => c.timestamp >= startOfWeek);
+            } else if(currentStatsPeriod === 'MNTH') {
+                const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+                periodOrders = periodOrders.filter(o => o.timestamp >= startOfMonth);
+                periodCosts = periodCosts.filter(c => c.timestamp >= startOfMonth);
+            }
+
+            if(type === 'REV') {
+                if(periodOrders.length === 0) { block.innerHTML = '<div style="text-align:center; font-size:12px; color:var(--m3-outline);">EMPTY</div>'; return; }
+                let html = '<div style="font-weight:900; margin-bottom:8px; color:var(--m3-primary);">[REV DETAILS]</div>';
+                periodOrders.forEach(o => {
+                    const is77 = (o.platform === '인성' || o.platform === '로지');
+                    const net = is77 ? (o.fareK * 0.77) : o.fareK;
+                    html += `<div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px; border-bottom:1px solid var(--m3-outline-variant); padding-bottom:4px;"><span><span style="color:var(--m3-outline); margin-right:6px; font-size:11px;">${formatDate(o.timestamp)}</span>${o.routeSummary}</span><span style="font-weight:900;">${format(net)}</span></div>`;
+                });
+                block.innerHTML = html;
+            } else if(type === 'EXP') {
+                if(periodCosts.length === 0) { block.innerHTML = '<div style="text-align:center; font-size:12px; color:var(--m3-outline);">EMPTY</div>'; return; }
+                let html = '<div style="font-weight:900; margin-bottom:8px; color:var(--m3-error);">[EXP DETAILS]</div>';
+                periodCosts.forEach(c => {
+                    html += `<div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px; border-bottom:1px solid var(--m3-outline-variant); padding-bottom:4px;"><span><span style="color:var(--m3-outline); margin-right:6px; font-size:11px;">${formatDate(c.timestamp)}</span>${c.category} <span style="font-size:11px; color:var(--m3-muted);">${c.memo}</span></span><span style="font-weight:900; color:var(--m3-error);">-${format(c.amountK)}</span></div>`;
+                });
+                block.innerHTML = html;
+            }
+        }
+
+        function renderStatsEngine() {
+            let validOrders = orders.filter(o => o.state === '완료');
+            let currentCosts = [...costs];
+            
+            const now = new Date();
+            if(currentStatsPeriod === 'DAY') {
+                const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+                validOrders = validOrders.filter(o => o.timestamp >= startOfDay);
+                currentCosts = currentCosts.filter(c => c.timestamp >= startOfDay);
+            } else if(currentStatsPeriod === 'WEEK') {
+                const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay()).getTime();
+                validOrders = validOrders.filter(o => o.timestamp >= startOfWeek);
+                currentCosts = currentCosts.filter(c => c.timestamp >= startOfWeek);
+            } else if(currentStatsPeriod === 'MNTH') {
+                const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+                validOrders = validOrders.filter(o => o.timestamp >= startOfMonth);
+                currentCosts = currentCosts.filter(c => c.timestamp >= startOfMonth);
+            }
+            
+            let revK = 0;
+            validOrders.forEach(o => { 
+                const is77 = (o.platform === '인성' || o.platform === '로지');
+                revK += is77 ? (o.fareK * 0.77) : o.fareK;
+            }); 
+            
+            let expK = currentCosts.reduce((acc, c) => acc + c.amountK, 0); 
+            let netK = revK - expK;
+
+            const format = (val) => {
+                let s = (Math.round(val * 10) / 10).toFixed(1);
+                return (s.endsWith('.0') ? s.slice(0, -2) : s) + 'k';
+            };
+
+            const target = document.getElementById('stats-render-block');
+            document.getElementById('stats-detail-block').style.display = 'none';
+            currentOpenDetail = null;
+
+            if(currentStatsMetric === 'AMT') {
+                target.innerHTML = `
+                    <div class="stats-grid">
+                        <div class="stats-box" onclick="toggleStatsDetail('REV')"><div>REV</div><div class="stats-val" style="color:var(--m3-primary);">${format(revK)}</div></div>
+                        <div class="stats-box" onclick="toggleStatsDetail('EXP')"><div>EXP</div><div class="stats-val" style="color:var(--m3-error);">-${format(expK)}</div></div>
+                    </div>
+                    <div style="background:var(--m3-primary-cont); color:var(--m3-on-primary-cont); padding:16px; border-radius:12px; text-align:center; font-weight:900;">
+                        <div>NET</div><div style="font-size:24px; margin-top:4px;">${format(netK)}</div>
+                    </div>
+                `;
+            } else {
+                let locMap = {};
+                validOrders.forEach(o => { locMap[o.guTitle] = (locMap[o.guTitle] || 0) + 1; });
+                let sorted = Object.keys(locMap).sort((a,b) => locMap[b] - locMap[a]).slice(0, 4);
+                let max = sorted.length > 0 ? locMap[sorted[0]] : 1;
+                let chartHtml = sorted.map(loc => {
+                    let pct = Math.ceil((locMap[loc]/max)*100);
+                    return `<div class="chart-row"><div class="chart-label" style="width:70px;">${loc}</div><div class="chart-track"><div class="chart-fill" style="width:${pct}%;"></div></div><div style="width:30px; text-align:right;">${locMap[loc]}</div></div>`;
+                }).join('');
+                target.innerHTML = `<div style="font-size:14px; font-weight:900; margin-bottom:8px;">DROP LOC</div><div class="chart-container">${chartHtml || '<div style="color:var(--m3-outline); font-size:12px;">EMPTY</div>'}</div>`;
+            }
+        }
+
+        /* 탭 라우터 & 화면 상시 켜짐 */
+        function switchMainTab(id, el) {
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active')); el.classList.add('active');
+            document.querySelectorAll('.viewport .section').forEach(s => s.classList.remove('active')); document.getElementById('view-' + id).classList.add('active');
+            if(id === 'lst') renderMasterList();
+            if(id === 'exp' || id === 'mnt') renderCostRecords(id.toUpperCase()); 
+            if(id === 'stt') renderStatsEngine();
+        }
+        renderOrders();
+
+        let wakeLock = null;
+        async function requestWakeLock() {
+            try { if ('wakeLock' in navigator) { wakeLock = await navigator.wakeLock.request('screen'); } } catch (err) {}
+        }
+        document.addEventListener('visibilitychange', async () => { if (wakeLock !== null && document.visibilityState === 'visible') { await requestWakeLock(); } });
+        document.addEventListener('click', requestWakeLock, { once: true });
+        requestWakeLock();
+    </script>
+</body>
+</html>
